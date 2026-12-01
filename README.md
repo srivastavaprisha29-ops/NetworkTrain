@@ -38,9 +38,16 @@ Open <http://localhost:8000/>.
 | `lessons.js` | Worked examples, explanations and glossary terms |
 | `app.js` | Canvas rendering, stage navigation, inspector and glossary UI |
 
-The browser loads the deferred scripts in the order shown in `index.html`. For the hosted site, copy these five files to the static deployment directory before publishing.
+## Interactive laboratories
 
-```sh
-mkdir -p dist
-cp index.html styles.css labs.js lessons.js app.js dist/
-```
+Open [the laboratory directory](laboratories.html) for ten additional labs: event simulation, packet inspection, topology, routing, TCP congestion, transport comparison, numericals, adaptive practice, diagnostics and fault injection.
+
+## Validation
+
+Run engine tests with `node --test tests/*.test.mjs`. For browser tests install `@playwright/test@1.51.1`, run `npx playwright install chromium`, then `npx playwright test`. See [VALIDATION.md](VALIDATION.md) for scope and limitations.
+
+## Static deployment
+
+The Pages workflow stages all root HTML, CSS, JS and MJS files. GitHub Pages must be configured to use GitHub Actions. Intended public URL: https://srivastavaprisha29-ops.github.io/NetworkTrain/ (not verified live). No application login is required by the static labs. The older hosted link above is separate.
+
+The educational models are simplified and do not claim full protocol conformance.
