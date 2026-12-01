@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {diagnose} from '../diagnostics.mjs';
+test('broadcast and network address detection across subnets',()=>{for(const ip of ['10.0.0.0','10.0.0.255','192.168.1.255'])assert.ok(diagnose({interfaces:[{id:'a',ip,prefix:24}]}).some(f=>f.code==='reserved-host'));assert.deepEqual(diagnose({interfaces:[{id:'a',ip:'10.0.0.254',prefix:24}]}),[]);assert.deepEqual(diagnose({interfaces:[{id:'a',ip:'10.0.0.1',prefix:31}]}),[]);});
+test('malformed gateway does not crash diagnostics',()=>assert.ok(diagnose({interfaces:[{id:'a',ip:'10.0.0.2',prefix:24,gateway:'invalid'}]}).some(f=>f.code==='invalid-address')));
