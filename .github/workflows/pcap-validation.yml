@@ -1,0 +1,17 @@
+name: Independent PCAP validation
+on: [push, pull_request]
+jobs:
+  decode:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tshark
+      - run: node tests/export-reference-capture.mjs reference.pcap
+      - run: |
+          actual=$(tshark -r reference.pcap -T fields -e ip.src -e ip.dst -e udp.srcport -e udp.dstport -e udp.payload)
+          expected=$(printf '192.0.2.1\t198.51.100.2\t12345\t54321\t4e6574776f726b547261696e')
+          test "$actual" = "$expected"
+          tshark -r reference.pcap -o ip.check_checksum:TRUE -o udp.check_checksum:TRUE -T fields -e ip.checksum.status -e udp.checksum.status | grep -qx "$(printf '1\t1')"
