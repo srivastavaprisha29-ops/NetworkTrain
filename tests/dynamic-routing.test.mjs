@@ -1,0 +1,7 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {RoutingGraph,traceRoute} from '../dynamic-routing.mjs';
+function graph(){const g=new RoutingGraph();for(const n of ['A','B','C','D'])g.addRouter(n);g.connect('A','B',1);g.connect('B','D',1);g.connect('A','C',3);g.connect('C','D',1);return g;}
+test('weighted shortest path',()=>{assert.deepEqual(graph().shortest('A').get('D'),{cost:2,path:['A','B','D'],nextHop:'B'});});
+test('link failure and recovery',()=>{const g=graph();g.setLink('B','D',false);assert.equal(g.shortest('A').get('D').cost,4);g.setLink('C','D',false);assert.equal(g.shortest('A').get('D').cost,Infinity);g.setLink('B','D',true);assert.equal(g.shortest('A').get('D').cost,2);});
+test('distance vector agrees with Dijkstra before and after failure',()=>{const g=graph();for(const failed of [false,true]){g.setLink('B','D',!failed);const v=g.distanceVector();assert.ok(v.converged);for(const n of g.nodes)for(const d of g.nodes)assert.equal(v.tables.get(n).get(d).cost,g.shortest(n).get(d).cost);assert.equal(traceRoute(v.tables,'A','D').status,'delivered');}});
+test('loop and unreachable detection',()=>{const t=new Map([['A',new Map([['D',{nextHop:'B'}]])],['B',new Map([['D',{nextHop:'A'}]])]]);assert.equal(traceRoute(t,'A','D').status,'loop');assert.equal(traceRoute(t,'A','C').status,'unreachable');});
+test('invalid graph inputs',()=>{const g=graph();assert.throws(()=>g.connect('A','B',0));assert.throws(()=>g.shortest('X'));assert.throws(()=>g.setLink('A','D',false));});
