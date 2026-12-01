@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {probe,traceroute,scenario} from '../fault-probes.mjs';
+test('healthy probe and traceroute',()=>{assert.equal(probe(scenario()).status,'delivered');assert.deepEqual(traceroute(scenario()).map(x=>x.hop),['R1','R2','B']);});
+test('injected failures',()=>{for(const [f,r] of [['link-down','link-down'],['arp-unresolved','arp-unresolved'],['missing-route','missing-route'],['loop','ttl-expired'],['mtu','fragmentation-needed']])assert.equal(probe(scenario(f)).reason,r);});
+test('TTL and MTU boundaries',()=>{assert.equal(probe({...scenario(),ttl:1}).reason,'ttl-expired');assert.equal(probe({...scenario('mtu'),bytes:68}).status,'delivered');assert.equal(probe({...scenario('mtu'),df:false}).reason,'fragmentation-not-modeled');});
