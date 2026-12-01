@@ -1,0 +1,2 @@
+import {writeFileSync} from 'node:fs';import {ipv4,udp,ethernet} from '../packets.mjs';import {writePcap} from '../advanced-packets.mjs';
+const source='192.0.2.1',destination='198.51.100.2',payload=new TextEncoder().encode('NetworkTrain');const frame=ethernet({source:'02:00:00:00:00:01',destination:'02:00:00:00:00:02',payload:ipv4({source,destination,payload:udp({source,destination,sourcePort:12345,destinationPort:54321,payload})})});writeFileSync(process.argv[2]??'reference.pcap',writePcap([{time:1,bytes:frame}]));
