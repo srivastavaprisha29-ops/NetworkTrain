@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {question,topics,grade} from '../numericals.mjs';
+test('reproducible questions across topics',()=>{for(const t of topics)for(let d=1;d<=3;d++)assert.deepEqual(question(t,42,d),question(t,42,d));});
+test('generated answers finite and valid',()=>{for(const t of topics)for(let s=0;s<100;s++){const q=question(t,s,3);assert.ok(Number.isFinite(q.answer)&&q.answer>0);if(q.unit==='%')assert.ok(q.answer<=100);if(q.unit==='fragments')assert.ok(Number.isInteger(q.answer));assert.ok(grade(q,q.answer));}});
+test('grading rejects invalid and incorrect values',()=>{const q=question('delay');assert.equal(grade(q,NaN),false);assert.equal(grade(q,String(q.answer)),false);assert.equal(grade(q,q.answer*2),false);assert.throws(()=>question('unknown'));});

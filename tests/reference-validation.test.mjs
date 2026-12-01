@@ -1,0 +1,16 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {checksum,ipv4,decodeIPv4,forwardIPv4} from '../packets.mjs';
+import {crc32,writePcap,readPcap} from '../advanced-packets.mjs';
+import {fragmentTable,internetChecksum,windowLimits,tcpNext} from '../advanced-numericals.mjs';
+import {diagnose} from '../diagnostics.mjs';
+const hex=s=>Uint8Array.from(s.match(/../g).map(x=>parseInt(x,16)));
+test('RFC 1071 checksum example',()=>assert.equal(checksum(hex('0001f203f4f5f6f7')),0x220d));
+test('IEEE CRC32 standard check vector',()=>assert.equal(crc32(new TextEncoder().encode('123456789'))>>>0,0xcbf43926));
+test('IPv4 independent header vector and forwarding',()=>{const p=ipv4({source:'192.0.2.1',destination:'198.51.100.2',protocol:17,ttl:64,id:0,payload:new Uint8Array()});assert.equal(checksum(p.slice(0,20)),0);assert.equal(decodeIPv4(p).length,20);const f=forwardIPv4(p);assert.equal(decodeIPv4(f).ttl,63);assert.equal(checksum(f.slice(0,20)),0);});
+test('truncated IPv4 header rejected',()=>assert.throws(()=>decodeIPv4(new Uint8Array(19))));
+test('fragmentation conservation across MTU boundaries',()=>{for(const mtu of [68,576,1000,1500])for(const n of [0,1,47,48,49,555,556,557,1479,1480,1481,65515]){const rows=fragmentTable(n,mtu);let offset=0;for(const [i,f] of rows.entries()){assert.equal(f.offset*8,offset);assert.ok(f.total<=mtu);assert.equal(f.mf,Number(i<rows.length-1));if(f.mf)assert.equal(f.payload%8,0);offset+=f.payload;}assert.equal(offset,n);}});
+test('checksum independent word vector',()=>assert.equal(internetChecksum([0x0001,0xf203,0xf4f5,0xf6f7]).checksum,0x220d));
+test('sequence space invariants',()=>{for(let m=1;m<=30;m++){const w=windowLimits(m);assert.equal(w.goBackN+1,w.sequenceSpace);assert.equal(w.selectiveRepeat*2,w.sequenceSpace);}assert.equal(tcpNext(0xfffffffe,3),1);});
+test('invalid address diagnostic',()=>assert.ok(diagnose({interfaces:[{id:'a',ip:'999.0.0.1',prefix:24,segment:'lan'}]}).some(x=>x.code==='invalid-address')));
+test('classic PCAP empty capture header',()=>{const p=writePcap([]);assert.equal(p.length,24);assert.deepEqual(Array.from(p.slice(0,4)),[0xd4,0xc3,0xb2,0xa1]);assert.deepEqual(readPcap(p),[]);});

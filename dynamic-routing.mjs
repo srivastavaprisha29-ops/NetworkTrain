@@ -1,0 +1,13 @@
+// Abstract router graph: positive integer link costs, undirected links.
+export class RoutingGraph {
+ constructor(){this.nodes=new Set();this.links=new Map();}
+ addRouter(id){if(typeof id!=='string'||!id||this.nodes.has(id))throw Error('invalid router');this.nodes.add(id);}
+ key(a,b){return JSON.stringify([a,b].sort());}
+ connect(a,b,cost=1){if(a===b||!this.nodes.has(a)||!this.nodes.has(b)||!Number.isSafeInteger(cost)||cost<1||cost>1000000)throw Error('invalid link');this.links.set(this.key(a,b),{a,b,cost,up:true});}
+ setLink(a,b,up){const l=this.links.get(this.key(a,b));if(!l||typeof up!=='boolean')throw Error('invalid link state');l.up=up;}
+ neighbors(a){return [...this.links.values()].filter(l=>l.up&&(l.a===a||l.b===a)).map(l=>({id:l.a===a?l.b:l.a,cost:l.cost})).sort((a,b)=>a.id.localeCompare(b.id));}
+ shortest(source){if(!this.nodes.has(source))throw Error('unknown router');const d=new Map([...this.nodes].map(n=>[n,Infinity])),prev=new Map(),pending=new Set(this.nodes);d.set(source,0);while(pending.size){const u=[...pending].sort((a,b)=>d.get(a)-d.get(b)||a.localeCompare(b))[0];if(!Number.isFinite(d.get(u)))break;pending.delete(u);for(const {id,cost} of this.neighbors(u)){const alt=d.get(u)+cost;if(pending.has(id)&&alt<d.get(id)){d.set(id,alt);prev.set(id,u);}}}return new Map([...this.nodes].map(n=>{if(!Number.isFinite(d.get(n)))return [n,{cost:Infinity,path:[],nextHop:null}];const path=[n];while(path[0]!==source)path.unshift(prev.get(path[0]));return [n,{cost:d.get(n),path,nextHop:path[1]??null}];}));}
+ // Synchronous Bellman-Ford rounds from fresh direct-neighbor knowledge.
+ distanceVector(){let tables=new Map([...this.nodes].map(n=>[n,new Map([...this.nodes].map(d=>[d,{cost:n===d?0:Infinity,nextHop:null}]))]));const history=[];for(let round=1;round<=this.nodes.size+1;round++){let changes=0;const next=new Map();for(const n of this.nodes){const row=new Map();for(const dest of this.nodes){let best={cost:n===dest?0:Infinity,nextHop:null};if(n!==dest)for(const e of this.neighbors(n)){const cost=e.cost+tables.get(e.id).get(dest).cost;if(cost<best.cost)best={cost,nextHop:e.id};}const old=tables.get(n).get(dest);if(old.cost!==best.cost||old.nextHop!==best.nextHop)changes++;row.set(dest,best);}next.set(n,row);}tables=next;history.push({round,changes});if(!changes)return {tables,history,converged:true};}return {tables,history,converged:false};}
+}
+export function traceRoute(tables,source,destination){const path=[source],seen=new Set(path);while(path.at(-1)!==destination){const next=tables.get(path.at(-1))?.get(destination)?.nextHop;if(next==null)return {status:'unreachable',path};path.push(next);if(seen.has(next))return {status:'loop',path};seen.add(next);}return {status:'delivered',path};}

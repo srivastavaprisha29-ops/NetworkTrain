@@ -1,0 +1,9 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {RouteSelection,redistribute} from '../route-selection.mjs';
+import {ArpCache} from '../forwarding.mjs';import {ipv4,decodeIPv4} from '../packets.mjs';
+const route=(protocol,iface='eth0',extra={})=>({network:'192.0.2.0',prefix:24,protocol,iface,...extra});
+test('administrative distance precedes metric and withdrawal restores backup',()=>{const r=new RouteSelection();r.replace('rip',[route('rip','rip',{metric:1})]);r.replace('ospf',[route('ospf','ospf',{metric:99})]);assert.equal(r.selected()[0].protocol,'ospf');r.withdraw('ospf');assert.equal(r.fib().lookup('192.0.2.2').iface,'rip');});
+test('longest prefix precedes administrative distance in forwarding',()=>{const r=new RouteSelection();r.replace('static',[route('static','default',{network:'0.0.0.0',prefix:0})]);r.replace('rip',[route('rip','specific')]);assert.equal(r.fib().lookup('192.0.2.2').iface,'specific');});
+test('invalid replacement preserves old routes',()=>{const r=new RouteSelection();r.replace('a',[route('static')]);assert.throws(()=>r.replace('a',[route('bad')]));assert.equal(r.selected().length,1);});
+test('selected FIB forwards packet and decrements TTL',()=>{const r=new RouteSelection();r.replace('a',[route('static')]);const arp=new ArpCache();arp.learn('eth0','192.0.2.2','02:00:00:00:00:02',0);const out=r.forward({packet:ipv4({source:'10.0.0.1',destination:'192.0.2.2'}),interfaces:{eth0:{ip:'192.0.2.1',prefix:24,mac:'02:00:00:00:00:01'}},arp,time:0});assert.equal(out.status,'forwarded');assert.equal(decodeIPv4(out.packet).ttl,63);});
+test('redistribution prevents protocol and router reentry',()=>{const a=redistribute(route('rip'),'ospf',{metric:20,router:'R1'});assert.equal(a.distance,110);assert.equal(redistribute(a,'rip',{metric:2,router:'R2'}),null);assert.equal(redistribute(a,'ebgp',{metric:0,router:'R1'}),null);});
