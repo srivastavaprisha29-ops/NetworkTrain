@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {diagnose,traceForwarding,scenarios} from '../diagnostics.mjs';
+test('known configuration faults',()=>{for(const [i,code] of ['gateway-offlink','duplicate-ip','vlan-mismatch'].entries())assert.ok(diagnose(scenarios[i]).some(x=>x.code===code));});
+test('healthy network',()=>assert.deepEqual(diagnose({interfaces:[{id:'a',ip:'10.0.0.2',prefix:24,gateway:'10.0.0.1',segment:'lan'},{id:'r',ip:'10.0.0.1',prefix:24,segment:'lan'}]}),[]));
+test('link failure and unresolved gateway',()=>{const x=diagnose({interfaces:[{id:'a',ip:'10.0.0.2',prefix:24,gateway:'10.0.0.1',segment:'lan'},{id:'b',ip:'10.0.0.3',prefix:24,segment:'lan'}],links:[{a:'a',b:'b',up:false}]});assert.ok(x.some(f=>f.code==='link-down'));assert.ok(x.some(f=>f.code==='gateway-unresolved'));});
+test('routing loop and missing route',()=>{assert.equal(traceForwarding('a','d',{a:'b',b:'a'}).status,'loop');assert.equal(traceForwarding('a','d',{a:'b'}).status,'missing-route');assert.equal(traceForwarding('a','d',{a:'d'}).status,'delivered');});
