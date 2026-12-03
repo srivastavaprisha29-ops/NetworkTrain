@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const pages=['simulation.html','packet-inspector.html','topology.html','routing-lab.html','tcp-lab.html','performance-lab.html','numerical-lab.html','practice-lab.html','troubleshooting-lab.html','fault-lab.html'];
+const pages=['simulation.html','packet-inspector.html','topology.html','routing-lab.html','tcp-lab.html','performance-lab.html','numerical-lab.html','practice-lab.html','troubleshooting-lab.html','fault-lab.html','udp-lab.html'];
 for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
  test.describe(viewport.width+'px',()=>{test.use({viewport});
  test('homepage and laboratory directory',async({page})=>{await page.goto('/index.html');await page.getByRole('link',{name:'Interactive labs'}).click();await expect(page).toHaveURL(/laboratories\.html$/);for(const path of pages)await expect(page.locator('a[href="'+path+'"]')).toHaveCount(1);});
