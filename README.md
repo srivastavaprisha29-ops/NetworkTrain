@@ -51,3 +51,7 @@ Run engine tests with `node --test tests/*.test.mjs`. For browser tests install 
 The Pages workflow stages all root HTML, CSS, JS and MJS files. GitHub Pages must be configured to use GitHub Actions. Intended public URL: https://srivastavaprisha29-ops.github.io/NetworkTrain/ (not verified live). No application login is required by the static labs. The older hosted link above is separate.
 
 The educational models are simplified and do not claim full protocol conformance.
+
+## Expanded application and transport curriculum
+
+The curriculum branch adds eleven laboratory pages (21 total), including UDP, TCP headers, lifecycle, flow control, reliability, timing, client-server scheduling, DNS, DHCP, HTTP and the integrated packet journey. Open `laboratories.html` from the static site. The journey exports a classic Ethernet PCAP of routed DNS, ARP and TCP traffic; DHCP messages are displayed separately. All services are offline educational models, not live sockets. TCP is ordered and loss-free in the integrated journey, with synthetic capture timestamps and no TLS. Run `node --test tests/*.test.mjs` and the documented Playwright suite; independent capture validation uses tshark in CI. Release readiness requires all checks on the final commit and production deployment verification.

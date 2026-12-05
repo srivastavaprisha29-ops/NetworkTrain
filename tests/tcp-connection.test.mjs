@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {connectionTrace} from '../tcp-connection.mjs';
+test('handshake consumes SYN and acknowledges both ISNs',()=>{const r=connectionTrace();assert.deepEqual(r.slice(0,3).map(x=>[x.seq,x.ack]),[[1000,null],[5000,1001],[1001,5001]]);assert.ok(r.every(x=>x.valid));});
+test('half close permits server data after client FIN',()=>{const r=connectionTrace();const f=r.findIndex(x=>x.flags.includes('FIN'));assert.equal(r[f].from,'Client');assert.ok(r.slice(f+1).some(x=>x.from==='Server'&&x.size===200));assert.deepEqual(r.at(-1).states,['TIME-WAIT','CLOSED']);});
+test('combined close and wrap',()=>{const r=connectionTrace({client:0xffffffff,request:0,response:0,close:'combined'});assert.equal(r.length,6);assert.equal(r[1].ack,0);assert.equal(r.at(-1).seq,1);assert.throws(()=>connectionTrace({request:-1}));});

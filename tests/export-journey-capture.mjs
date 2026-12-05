@@ -1,0 +1,1 @@
+import {writeFileSync} from 'node:fs';import {journey} from '../packet-journey.mjs';const x=journey();if(x.status!=='complete')throw Error(x.status);writeFileSync(process.argv[2]??'journey.pcap',x.pcap);
