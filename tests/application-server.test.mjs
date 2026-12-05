@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {simulateService,demoRequests,socketKey} from '../application-server.mjs';
+test('iterative versus concurrent service',()=>{const requests=demoRequests(3,0,3);const a=simulateService({requests}),b=simulateService({requests,workers:3});assert.equal(a.meanWait,3);assert.equal(b.meanWait,0);assert.equal(a.meanResponse,6);assert.equal(b.meanResponse,3);});
+test('finite queue and simultaneous completion',()=>{const a=simulateService({requests:demoRequests(4,1,3),queueCapacity:0});assert.equal(a.served,2);assert.equal(a.rejected,2);assert.equal(a.rows[3].start,3);});
+test('socket protocol namespace and invalid port',()=>{assert.notEqual(socketKey({ip:'192.0.2.1',port:53,protocol:'TCP'}),socketKey({ip:'192.0.2.1',port:53,protocol:'UDP'}));assert.throws(()=>socketKey({ip:'192.0.2.1',port:65536,protocol:'TCP'}));});
