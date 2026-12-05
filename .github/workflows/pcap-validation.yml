@@ -15,3 +15,10 @@ jobs:
           expected=$(printf '192.0.2.1\t198.51.100.2\t12345\t54321\t4e6574776f726b547261696e')
           test "$actual" = "$expected"
           tshark -r reference.pcap -o ip.check_checksum:TRUE -o udp.check_checksum:TRUE -T fields -e ip.checksum.status -e udp.checksum.status | grep -qx "$(printf '1\t1')"
+      - run: node tests/export-journey-capture.mjs journey.pcap
+      - run: |
+          tshark -r journey.pcap -Y 'dns.flags.response == 1 && dns.a == 192.0.2.20' -T fields -e dns.a | grep -qx '192.0.2.20'
+          tshark -r journey.pcap -Y 'tcp.flags.syn == 1 && tcp.flags.ack == 0' -T fields -e tcp.dstport | grep -qx '80'
+          tshark -r journey.pcap -Y 'arp.opcode == 2' -T fields -e arp.opcode | grep -qx '2'
+          tshark -r journey.pcap -o ip.check_checksum:TRUE -o tcp.check_checksum:TRUE -o udp.check_checksum:TRUE -Y 'ip.checksum.status == 0 || tcp.checksum.status == 0 || udp.checksum.status == 0' -T fields -e frame.number > invalid.txt
+          test ! -s invalid.txt
