@@ -351,13 +351,13 @@ function place(value,updateScroll=false){
  index=Math.floor(position);
  if(old!==index)render();
  $('scrub').value=position;
- if(updateScroll)window.scrollTo(0,Math.round(position*span));
+ if(updateScroll && document.body.classList.contains('scroll-travel'))window.scrollTo(0,Math.round(position*span));
  draw();
 }
 function layoutRail(){
  const top=document.querySelector('header').offsetHeight;
  document.documentElement.style.setProperty('--top',top+'px');
- $('rail').style.height='calc(100svh + '+Math.ceil(limit()*span)+'px)';
+ $('rail').style.height='auto';
 }
 function choose(id,choice=0,at=0){
  closeLesson();mode=id;branch=choice;layer=labLayers[id]??2;position=Math.min(at,limit());index=Math.floor(position);
@@ -401,7 +401,7 @@ $('scrub').oninput=e=>place(Number(e.target.value),true);
 $('scrub').onkeydown=e=>{
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();place(position+(e.key==='ArrowLeft'?-.12:.12),true);}
 };
-addEventListener('scroll',()=>{if(!drag)place(scrollY/span);},{passive:true});
+addEventListener('scroll',()=>{if(!drag && document.body.classList.contains('scroll-travel'))place(scrollY/span);},{passive:true});
 addEventListener('resize',()=>{layoutRail();draw();});
 let packetLocation=null;
 let hoverRoutes=[];
@@ -476,7 +476,7 @@ function token(x,y,text,color='#5b5b5b',primary=false){
 function drawPath(points,color,width){
  ctx.beginPath();
  ctx.moveTo(...points[0]);
- for(const point of points.slice(1))ctx.lineTo(...point);
+ for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1],ab=Math.hypot(b[0]-a[0],b[1]-a[1]),bc=Math.hypot(c[0]-b[0],c[1]-b[1]);if(!ab||!bc){ctx.lineTo(...b);continue;}const radius=Math.min(22,ab/2,bc/2);ctx.lineTo(b[0]+(a[0]-b[0])*radius/ab,b[1]+(a[1]-b[1])*radius/ab);ctx.quadraticCurveTo(...b,b[0]+(c[0]-b[0])*radius/bc,b[1]+(c[1]-b[1])*radius/bc);}ctx.lineTo(...points.at(-1));
  ctx.strokeStyle=color;
  ctx.lineWidth=width;
  ctx.lineCap='round';
@@ -510,13 +510,12 @@ function draw(){
  packetLocation=null;hoverRoutes=[];
  for(const el of hitButtons.values())el.hidden=true;
  const st=currentStep(),fraction=position-index;
- const roof=Math.min(mode in labLayers?285:235,h*.45);
+ const roof=Math.min(300,Math.max(180,document.querySelector('.overlay').offsetHeight+35),h*.48);
  const stageBottom=h-(w<620?63:85);
  const routed=mode==='journey'&&branch<5;
  const primary=st.paths[0];
  const pin=(x,y,active)=>{
-  ctx.beginPath();ctx.arc(x,y,active?5:3,0,2*Math.PI);
-  ctx.fillStyle=active?'#dedede':'#777';ctx.fill();
+  ctx.save();ctx.shadowColor='#bca1ff';ctx.shadowBlur=active?16:0;ctx.beginPath();ctx.arc(x,y,active?11:8,0,2*Math.PI);ctx.fillStyle='#191c24';ctx.fill();ctx.strokeStyle=active?'#83eacb':'#a98aef';ctx.lineWidth=active?3:2;ctx.stroke();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,3,0,2*Math.PI);ctx.fillStyle=active?'#83eacb':'#a98aef';ctx.fill();ctx.restore();
  };
  const grid=offset=>{
   ctx.fillStyle='#2b2b2b';
