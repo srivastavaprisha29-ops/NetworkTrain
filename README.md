@@ -2,7 +2,9 @@
 
 An interactive networking lab for following packets and signals through the seven OSI layers. Select a layer and scenario, then drag the packet, scroll, or jump to a stage. The packet inspector shows the fields for that stage, and **Definitions** links networking terms to worked explanations.
 
-[Open NetworkTrain](https://networktrain.srivastavaprisha29.chatgpt.site/) (ChatGPT sign-in required).
+[Open NetworkTrain](https://srivastavaprisha29-ops.github.io/NetworkTrain/) · [Fundamentals workspace](https://srivastavaprisha29-ops.github.io/NetworkTrain/fundamentals.html)
+
+The fundamentals workspace includes seven layer workspaces, 28 topics, 13 selectable protocol panels, six header inspectors and eight configurable numerical exercise types. See [curriculum coverage](CURRICULUM-COVERAGE.md) for source review scope.
 
 ## Explore the labs
 
@@ -40,7 +42,7 @@ Open <http://localhost:8000/>.
 
 ## Interactive laboratories
 
-Open [the laboratory directory](laboratories.html) for ten additional labs: event simulation, packet inspection, topology, routing, TCP congestion, transport comparison, numericals, adaptive practice, diagnostics and fault injection.
+Open [the laboratory directory](laboratories.html) for 21 labs, including the original ten: event simulation, packet inspection, topology, routing, TCP congestion, transport comparison, numericals, adaptive practice, diagnostics and fault injection.
 
 ## Validation
 
@@ -48,7 +50,7 @@ Run engine tests with `node --test tests/*.test.mjs`. For browser tests install 
 
 ## Static deployment
 
-The Pages workflow stages all root HTML, CSS, JS and MJS files. GitHub Pages must be configured to use GitHub Actions. Intended public URL: https://srivastavaprisha29-ops.github.io/NetworkTrain/ (not verified live). No application login is required by the static labs. The older hosted link above is separate.
+The Pages workflow stages all root HTML, CSS, JS and MJS files. GitHub Pages must be configured to use GitHub Actions. Public deployment URL: https://srivastavaprisha29-ops.github.io/NetworkTrain/. GitHub Actions reported successful deployment of merge commit `4e1ede0`; independent live-browser verification remains outstanding. No application login is required by the static labs. The legacy hosted version is separate.
 
 The educational models are simplified and do not claim full protocol conformance.
 
