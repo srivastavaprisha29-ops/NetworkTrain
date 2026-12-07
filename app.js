@@ -405,7 +405,7 @@ addEventListener('scroll',()=>{if(!drag && document.body.classList.contains('scr
 addEventListener('resize',()=>{layoutRail();draw();});
 let packetLocation=null;
 let hoverRoutes=[];
-function followRoute(e){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;for(const {points,stage} of hoverRoutes){const lengths=points.slice(1).map((b,i)=>Math.hypot(b[0]-points[i][0],b[1]-points[i][1]));const total=lengths.reduce((a,b)=>a+b,0);let offset=0;for(let i=0;i<lengths.length;i++){const a=points[i],b=points[i+1],l=lengths[i];if(!l)continue;const t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/(l*l)));const distance=Math.hypot(x-a[0]-t*(b[0]-a[0]),y-a[1]-t*(b[1]-a[1]));if(!best||distance<best.distance)best={distance,value:stage+Math.min(.999,(offset+t*l)/total)};offset+=l;}}if(best&&best.distance<24){place(best.value);return true;}return false;}
+function followRoute(e){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;for(const {points:raw,stage} of hoverRoutes){const points=roundedPoints(raw);const lengths=points.slice(1).map((b,i)=>Math.hypot(b[0]-points[i][0],b[1]-points[i][1]));const total=lengths.reduce((a,b)=>a+b,0);let offset=0;for(let i=0;i<lengths.length;i++){const a=points[i],b=points[i+1],l=lengths[i];if(!l)continue;const t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/(l*l)));const distance=Math.hypot(x-a[0]-t*(b[0]-a[0]),y-a[1]-t*(b[1]-a[1]));if(!best||distance<best.distance-.01||(Math.abs(distance-best.distance)<.01&&Math.abs(stage-index)<Math.abs(Math.floor(best.value)-index)))best={distance,value:stage+Math.min(.999,(offset+t*l)/total)};offset+=l;}}if(best&&best.distance<24){place(best.value);return true;}return false;}
 const hitButtons=new Map();
 const hitLayer=$('hit-layer');
 function hotspot(key,label,id,x,y,width,height){
@@ -473,16 +473,8 @@ function token(x,y,text,color='#5b5b5b',primary=false){
 
  }
 }
-function drawPath(points,color,width){
- ctx.beginPath();
- ctx.moveTo(...points[0]);
- for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1],ab=Math.hypot(b[0]-a[0],b[1]-a[1]),bc=Math.hypot(c[0]-b[0],c[1]-b[1]);if(!ab||!bc){ctx.lineTo(...b);continue;}const radius=Math.min(22,ab/2,bc/2);ctx.lineTo(b[0]+(a[0]-b[0])*radius/ab,b[1]+(a[1]-b[1])*radius/ab);ctx.quadraticCurveTo(...b,b[0]+(c[0]-b[0])*radius/bc,b[1]+(c[1]-b[1])*radius/bc);}ctx.lineTo(...points.at(-1));
- ctx.strokeStyle=color;
- ctx.lineWidth=width;
- ctx.lineCap='round';
- ctx.lineJoin='round';
- ctx.stroke();
-}
+function roundedPoints(points){if(points.length<3)return points;const out=[points[0]];for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1],ab=Math.hypot(b[0]-a[0],b[1]-a[1]),bc=Math.hypot(c[0]-b[0],c[1]-b[1]);if(!ab||!bc){out.push(b);continue;}const radius=Math.min(22,ab/2,bc/2),p=[b[0]+(a[0]-b[0])*radius/ab,b[1]+(a[1]-b[1])*radius/ab],q=[b[0]+(c[0]-b[0])*radius/bc,b[1]+(c[1]-b[1])*radius/bc];out.push(p);for(let j=1;j<=12;j++){const t=j/12,u=1-t;out.push([u*u*p[0]+2*u*t*b[0]+t*t*q[0],u*u*p[1]+2*u*t*b[1]+t*t*q[1]]);}}out.push(points.at(-1));return out;}
+function drawPath(points,color,width){const path=roundedPoints(points);ctx.beginPath();ctx.moveTo(...path[0]);for(const p of path.slice(1))ctx.lineTo(...p);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();}
 function silverRail(points){
  ctx.save();
  ctx.shadowBlur=10;ctx.shadowColor='#a78bfa';
@@ -492,6 +484,7 @@ function silverRail(points){
  ctx.restore();
 }
 function pointAlong(points,progress){
+ points=roundedPoints(points);
  const segments=points.slice(1).map((b,i)=>{
   const a=points[i];return {a,b,length:Math.hypot(b[0]-a[0],b[1]-a[1])};
  });
