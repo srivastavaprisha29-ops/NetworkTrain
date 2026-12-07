@@ -595,6 +595,7 @@ function draw(){
   line([x,y],[x,y-rowGap],active?'#aaa':'#626262',1);
   pin(x,y,active);
   const name=routed?rnodes[n][2]:(opt.names?.[n]??nodes[n][2]);
+  const glyph={A:'↗',B:'✓',I:'⇥',V:'◇',F:'⇄',H:'↻',N:'⌕',M:'↔',O:'⇤',R2:'⇄',Drop:'×',Frag:'▦',ICMP:'!'}[n]??'•';label(glyph,x,y,active?'#83eacb':'#d8c9ff',11);
   const detail=routed?(tableDetails[n]??rnodes[n][3]):(opt.aliases[n]??nodes[n][3]);
   const lesson=routed?(n==='N'?'arp-cache':nodeLessons[n]):activeLesson();
   card('node-'+n,name,detail,lesson,x,cardY,width,height,active);
