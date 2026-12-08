@@ -283,29 +283,16 @@ function inspectStage(trigger){
 }
 let trackKey='';
 function renderStageTrack(steps){
- const track=$('stage-track');
- const show=true;
- track.hidden=!show;
- if(!show)return;
+ const track=$('stage-track');track.hidden=false;
  const key=mode+':'+branch;
  if(trackKey!==key){
-  trackKey=key;
-  track.replaceChildren(...steps.map((st,n)=>{
-   const control=button(undefined,e=>{place(n,true);inspectStage(e.currentTarget);});
-   control.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')place(n);});
-   control.append(make('span',String(n+1).padStart(2,'0')),make('strong',st.title));
-   return control;
-  }));
-  track.scrollLeft=0;
+ trackKey=key;track.replaceChildren(...steps.map((st,n)=>{
+ const control=button(undefined,()=>place(n));
+ control.dataset.stage=n;control.append(make('span',String(n+1).padStart(2,'0')),make('strong',st.title));
+ return control;}));
+ track.onpointermove=e=>{if(e.pointerType!=='mouse')return;const b=e.target.closest('button[data-stage]');if(!b)return;const rect=b.getBoundingClientRect(),n=Number(b.dataset.stage),t=Math.max(0,Math.min(.999,(e.clientX-rect.left)/rect.width));place(n+t);};
  }
- for(const [n,control] of Array.from(track.children).entries()){
-  if(n===index){
-   control.setAttribute('aria-current','step');
-   if(control.offsetLeft<track.scrollLeft)track.scrollLeft=control.offsetLeft;
-   else if(control.offsetLeft+control.offsetWidth>track.scrollLeft+track.clientWidth)
-    track.scrollLeft=control.offsetLeft+control.offsetWidth-track.clientWidth+4;
-  }else control.removeAttribute('aria-current');
- }
+ for(const [n,b] of Array.from(track.children).entries()){if(n===index)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');}
 }
 function branchControls(){
  const opts=current().steps;
@@ -405,7 +392,7 @@ addEventListener('scroll',()=>{if(!drag && document.body.classList.contains('scr
 addEventListener('resize',()=>{layoutRail();draw();});
 let packetLocation=null;
 let hoverRoutes=[];
-function followRoute(e){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;for(const {points:raw,stage} of hoverRoutes){const points=roundedPoints(raw);const lengths=points.slice(1).map((b,i)=>Math.hypot(b[0]-points[i][0],b[1]-points[i][1]));const total=lengths.reduce((a,b)=>a+b,0);let offset=0;for(let i=0;i<lengths.length;i++){const a=points[i],b=points[i+1],l=lengths[i];if(!l)continue;const t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/(l*l)));const distance=Math.hypot(x-a[0]-t*(b[0]-a[0]),y-a[1]-t*(b[1]-a[1]));if(!best||distance<best.distance-.01||(Math.abs(distance-best.distance)<.01&&Math.abs(stage-index)<Math.abs(Math.floor(best.value)-index)))best={distance,value:stage+Math.min(.999,(offset+t*l)/total)};offset+=l;}}if(best&&best.distance<24){place(best.value);return true;}return false;}
+function followRoute(e){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;for(const {points:raw,stage} of hoverRoutes){const points=roundedPoints(raw);const lengths=points.slice(1).map((b,i)=>Math.hypot(b[0]-points[i][0],b[1]-points[i][1]));const total=lengths.reduce((a,b)=>a+b,0);let offset=0;for(let i=0;i<lengths.length;i++){const a=points[i],b=points[i+1],l=lengths[i];if(!l)continue;const t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/(l*l)));const distance=Math.hypot(x-a[0]-t*(b[0]-a[0]),y-a[1]-t*(b[1]-a[1]));if(!best||distance<best.distance-.01||(Math.abs(distance-best.distance)<.01&&Math.abs(stage-index)<Math.abs(Math.floor(best.value)-index)))best={distance,value:stage+Math.min(.999,(offset+t*l)/total)};offset+=l;}}if(best&&best.distance<48){place(best.value);return true;}return false;}
 const hitButtons=new Map();
 const hitLayer=$('hit-layer');
 function hotspot(key,label,id,x,y,width,height){
@@ -441,12 +428,6 @@ canvas.onpointerup=()=>{
  if(inspect)inspectStage($('inspect-more'));
 };
 canvas.onpointercancel=()=>{drag=null;};
-canvas.addEventListener('wheel',event=>{
- if(event.ctrlKey)return;
- event.preventDefault();
- const unit=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
- place(position+event.deltaY*unit/span,true);
-},{passive:false});
 function line(a,b,color,width=1){
  ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
 }
@@ -464,7 +445,7 @@ function tile(x,y,width,height,title,detail,active){
  label(detail,x,y+Math.min(9,height*.24),'#b5b5b5',compact?10:12,'center',width-18);
 }
 function token(x,y,text,color='#5b5b5b',primary=false){
- ctx.font='600 13px Arial, sans-serif';const width=ctx.measureText(text).width+21;
+ ctx.font='600 13px system-ui, sans-serif';const width=ctx.measureText(text).width+21;
  ctx.shadowBlur=primary?15:0;ctx.shadowColor='#464646';
  box(x-width/2,y-13,width,26,7,'#272727',color);
  ctx.shadowBlur=0;label(text,x,y,'#f3f3f3',12);
