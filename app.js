@@ -392,6 +392,10 @@ addEventListener('scroll',()=>{if(!drag && document.body.classList.contains('scr
 addEventListener('resize',()=>{layoutRail();draw();});
 let packetLocation=null;
 let hoverRoutes=[];
+let glowSpeed=0,lastPointer=null;
+const reducedGlow=matchMedia('(prefers-reduced-motion: reduce)');
+function updateGlow(e){const now=performance.now();if(lastPointer){const dt=Math.max(8,now-lastPointer.t);glowSpeed=Math.min(1,Math.hypot(e.clientX-lastPointer.x,e.clientY-lastPointer.y)/dt/2);}lastPointer={x:e.clientX,y:e.clientY,t:now};const stage=canvas.closest('.stage'),r=stage.getBoundingClientRect();stage.style.setProperty('--glow-x',(e.clientX-r.left)+'px');stage.style.setProperty('--glow-y',(e.clientY-r.top)+'px');stage.style.setProperty('--glow-alpha',String(.35+glowSpeed*.4));stage.classList.add('pointer-lit');}
+canvas.closest('.stage').addEventListener('pointermove',updateGlow,{passive:true});canvas.closest('.stage').addEventListener('pointerleave',()=>{lastPointer=null;glowSpeed=0;canvas.closest('.stage').classList.remove('pointer-lit');});
 function followRoute(e){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null;for(const {points:raw,stage} of hoverRoutes){const points=roundedPoints(raw);const lengths=points.slice(1).map((b,i)=>Math.hypot(b[0]-points[i][0],b[1]-points[i][1]));const total=lengths.reduce((a,b)=>a+b,0);let offset=0;for(let i=0;i<lengths.length;i++){const a=points[i],b=points[i+1],l=lengths[i];if(!l)continue;const t=Math.max(0,Math.min(1,((x-a[0])*(b[0]-a[0])+(y-a[1])*(b[1]-a[1]))/(l*l)));const distance=Math.hypot(x-a[0]-t*(b[0]-a[0]),y-a[1]-t*(b[1]-a[1]));if(!best||distance<best.distance-.01||(Math.abs(distance-best.distance)<.01&&Math.abs(stage-index)<Math.abs(Math.floor(best.value)-index)))best={distance,value:stage+Math.min(.999,(offset+t*l)/total)};offset+=l;}}if(best&&best.distance<48){place(best.value);return true;}return false;}
 const hitButtons=new Map();
 const hitLayer=$('hit-layer');
@@ -409,12 +413,14 @@ canvas.onpointerdown=e=>{
  if(e.button!==0)return;
  const r=canvas.getBoundingClientRect();
  const near=packetLocation&&Math.hypot(e.clientX-r.left-packetLocation[0],e.clientY-r.top-packetLocation[1])<120;
+ if(e.pointerType==='touch'||e.pointerType==='pen'){followRoute(e);drag={pointer:e.pointerId,touch:true};canvas.setPointerCapture(e.pointerId);return;}
  e.preventDefault();
  drag={x:e.clientX,y:e.clientY,p:position,axis:null,near,pointer:e.pointerId};
  canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove=e=>{
  if(drag?.pointer!==e.pointerId){if(e.pointerType==='mouse')followRoute(e);return;}
+ if(drag.touch){followRoute(e);return;}
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(!drag.axis&&Math.hypot(dx,dy)>4)drag.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
  if(!drag.axis)return;
@@ -423,7 +429,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null;};
 canvas.onpointerup=()=>{
- const inspect=drag?.near&&!drag.axis;
+ const inspect=!drag?.touch&&drag?.near&&!drag.axis;
  drag=null;
  if(inspect)inspectStage($('inspect-more'));
 };
@@ -458,10 +464,10 @@ function roundedPoints(points){if(points.length<3)return points;const out=[point
 function drawPath(points,color,width){const path=roundedPoints(points);ctx.beginPath();ctx.moveTo(...path[0]);for(const p of path.slice(1))ctx.lineTo(...p);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();}
 function silverRail(points){
  ctx.save();
- ctx.shadowBlur=10;ctx.shadowColor='#a78bfa';
- drawPath(points,'#7850d9',9);
+ ctx.shadowBlur=0;drawPath(points,'#8b38f018',28);drawPath(points,'#a855f733',16);ctx.shadowBlur=12;ctx.shadowColor='#a855f7';
+ drawPath(points,'#7850d9',8);
  ctx.shadowBlur=0;
- const g=ctx.createLinearGradient(0,0,canvas.clientWidth,canvas.clientHeight);g.addColorStop(0,'#a855f7');g.addColorStop(.5,'#b9a0ff');g.addColorStop(1,'#62e6b1');drawPath(points,g,4);
+ const g=ctx.createLinearGradient(0,0,canvas.clientWidth,canvas.clientHeight);g.addColorStop(0,'#a855f7');g.addColorStop(.5,'#b9a0ff');g.addColorStop(1,'#e9c6ff');drawPath(points,g,4);drawPath(points,'#f5e5ff99',1);
  ctx.restore();
 }
 function pointAlong(points,progress){
@@ -580,12 +586,16 @@ function draw(){
   token(x,y,'PDU','#bcbcbc',true);
  }
  for(let i=motion.length-1;i>=0;i--){
-  const {point}=motion[i];
+  const {point,track}=motion[i];
   const [x,y]=point;
+  const progress=Math.max(0,(fraction-st.paths[i].delay)/(1-st.paths[i].delay));
+  const speed=reducedGlow.matches?0:glowSpeed;
+  for(let k=12;k>=1;k--){const p=pointAlong(track,Math.max(0,progress-k*(.006+.012*speed)));ctx.beginPath();ctx.arc(p[0],p[1],2+4*(1-k/13),0,Math.PI*2);ctx.fillStyle='rgba(180,100,255,'+((1-k/13)*.45)+')';ctx.fill();}
+  const aura=ctx.createRadialGradient(x,y,0,x,y,22+speed*18);aura.addColorStop(0,'#e9c6ffcc');aura.addColorStop(.3,'#b66aff66');aura.addColorStop(1,'#9b42ff00');ctx.fillStyle=aura;ctx.fillRect(x-40,y-40,80,80);
   ctx.save();
-  ctx.shadowColor='#77f5ce';ctx.shadowBlur=18;
+  ctx.shadowColor='#b66aff';ctx.shadowBlur=18+speed*12;
   ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);
-  ctx.fillStyle=i===0?'#a5ffe1':'#bca5ff';ctx.fill();
+  ctx.fillStyle=i===0?'#f4dcff':'#bca5ff';ctx.fill();
   ctx.restore();
   ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);
   ctx.fillStyle='#393939';ctx.fill();
