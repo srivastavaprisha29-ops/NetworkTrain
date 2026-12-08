@@ -409,12 +409,14 @@ canvas.onpointerdown=e=>{
  if(e.button!==0)return;
  const r=canvas.getBoundingClientRect();
  const near=packetLocation&&Math.hypot(e.clientX-r.left-packetLocation[0],e.clientY-r.top-packetLocation[1])<120;
+ if(e.pointerType==='touch'||e.pointerType==='pen'){followRoute(e);drag={pointer:e.pointerId,touch:true};canvas.setPointerCapture(e.pointerId);return;}
  e.preventDefault();
  drag={x:e.clientX,y:e.clientY,p:position,axis:null,near,pointer:e.pointerId};
  canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove=e=>{
  if(drag?.pointer!==e.pointerId){if(e.pointerType==='mouse')followRoute(e);return;}
+ if(drag.touch){followRoute(e);return;}
  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
  if(!drag.axis&&Math.hypot(dx,dy)>4)drag.axis=Math.abs(dx)>Math.abs(dy)?'x':'y';
  if(!drag.axis)return;
@@ -423,7 +425,7 @@ canvas.onpointermove=e=>{
 };
 canvas.onlostpointercapture=()=>{drag=null;};
 canvas.onpointerup=()=>{
- const inspect=drag?.near&&!drag.axis;
+ const inspect=!drag?.touch&&drag?.near&&!drag.axis;
  drag=null;
  if(inspect)inspectStage($('inspect-more'));
 };
