@@ -6,4 +6,4 @@ function render(){ $('status').textContent='Virtual time: '+sim.now.toFixed(6)+'
 function prepare(){pause();sim=new Simulator(settings.seed);const path=['A','Switch','Router','B'];for(let i=0;i<path.length-1;i++)sim.addLink(path[i],path[i+1],settings);sim.send(path,{id:'P1',bytes:settings.bytes});render();}
 $('config').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);settings={seed:Number(f.get('seed')),bytes:Number(f.get('bytes')),bps:Number(f.get('bps')),propagation:Number(f.get('delay'))/1000,loss:Number(f.get('loss'))};prepare();};
 $('step').onclick=()=>{pause();sim.step();render();};$('run').onclick=()=>{pause();timer=setInterval(()=>{if(!sim.step())pause();render();},350);};$('pause').onclick=pause;$('replay').onclick=prepare;$('config').requestSubmit();
-</script></html>
+</script><script src="cursor-glow.js" defer></script></html>
