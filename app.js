@@ -483,14 +483,15 @@ function pointAlong(points,progress){
  return points.at(-1);
 }
 function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
  if(!w||!h)return;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  packetLocation=null;hoverRoutes=[];
  for(const el of hitButtons.values())el.hidden=true;
  const st=currentStep(),fraction=position-index;
- const roof=Math.min(300,Math.max(180,document.querySelector('.overlay').offsetHeight+35),h*.48);
+ const phone=matchMedia('(max-width:760px)').matches;
+ const roof=phone?12:Math.min(300,Math.max(180,document.querySelector('.overlay').offsetHeight+35),h*.48);
  const stageBottom=h-(w<620?63:85);
  const routed=mode==='journey'&&branch<5;
  const primary=st.paths[0];
@@ -507,6 +508,7 @@ function draw(){
   hotspot(key,'Explain '+name,id,x,y,width,height);
  };
  if(mode==='encap'){
+  if(phone)canvas.style.setProperty('--phone-canvas-height','440px');
   grid(0);
   const laneX=Math.max(42,w*.22);
   const gap=Math.min(51,Math.max(21,(stageBottom-roof-14)/7));
@@ -535,8 +537,9 @@ function draw(){
  const chain=['A','I','V','F','H','N','M','O','R2','B'];
  const branches=[['V','Drop'],['M','Frag'],['Frag','O'],['M','ICMP']];
  const members=routed?[...chain,'Drop','Frag','ICMP']:[...opt.visible].sort((a,b)=>nodes[a][0]-nodes[b][0]);
- const columns=Math.min(members.length,w>=700?5:w>=350?4:3);
+ const columns=Math.min(members.length,phone?2:w>=700?5:w>=350?4:3);
  const rows=Math.ceil(members.length/columns);
+ if(phone)canvas.style.setProperty('--phone-canvas-height',Math.max(360,rows*104+45)+'px');
  const gutter=Math.min(35,w*.075);
  const slot=(w-2*gutter)/columns;
  const pitch=Math.min(118,Math.max(38,(stageBottom-roof)/rows));
