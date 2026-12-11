@@ -473,18 +473,24 @@ function silverRail(points){
  const g=ctx.createLinearGradient(0,0,canvas.clientWidth,canvas.clientHeight);g.addColorStop(0,'#a855f7');g.addColorStop(.5,'#b9a0ff');g.addColorStop(1,'#e9c6ff');drawPath(points,g,4);drawPath(points,'#f5e5ff99',1);
  ctx.restore();
 }
-function pointAlong(points,progress){
- points=roundedPoints(points);
- const segments=points.slice(1).map((b,i)=>{
-  const a=points[i];return {a,b,length:Math.hypot(b[0]-a[0],b[1]-a[1])};
- });
- let remaining=progress*segments.reduce((sum,segment)=>sum+segment.length,0);
- for(const {a,b,length} of segments){
-  if(length&&remaining<=length)return [a[0]+(b[0]-a[0])*remaining/length,a[1]+(b[1]-a[1])*remaining/length];
-  remaining-=length;
- }
+const routeMetrics=new WeakMap();
+function measureRoute(raw){
+ let m=routeMetrics.get(raw);if(m)return m;
+ const points=roundedPoints(raw),segments=points.slice(1).map((b,i)=>({a:points[i],b,length:Math.hypot(b[0]-points[i][0],b[1]-points[i][1])}));
+ m={points,segments,total:segments.reduce((sum,p)=>sum+p.length,0)};routeMetrics.set(raw,m);return m;
+}
+function pointAlong(raw,progress){
+ const {points,segments,total}=measureRoute(raw);
+ let remaining=Math.max(0,Math.min(1,progress))*total;
+ for(const {a,b,length} of segments){if(length&&remaining<=length)return [a[0]+(b[0]-a[0])*remaining/length,a[1]+(b[1]-a[1])*remaining/length];remaining-=length;}
  return points.at(-1);
 }
+function routeArrow(track,t){
+ const a=pointAlong(track,t-.015),b=pointAlong(track,t+.015),p=pointAlong(track,t);
+ if(Math.hypot(b[0]-a[0],b[1]-a[1])<.01)return;
+ ctx.save();ctx.translate(...p);ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(3,0);ctx.lineTo(-4,4);ctx.strokeStyle='#f2e5ff';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.restore();
+}
+
 function deviceGlyph(n,x,y,active){
  ctx.save();ctx.translate(x,y);ctx.strokeStyle=active?'#a5ffe6':'#e0d3ff';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.25;ctx.lineCap='round';ctx.lineJoin='round';
  const path=(...p)=>{ctx.beginPath();ctx.moveTo(...p[0]);for(const q of p.slice(1))ctx.lineTo(...q);ctx.stroke();};
@@ -584,7 +590,7 @@ function draw(){
   const progress=Math.max(0,(fraction-path.delay)/(1-path.delay));
   return {track,point:pointAlong(track,progress)};
  });
- for(const {track} of motion)silverRail(track);
+ for(const {track} of motion){silverRail(track);if(measureRoute(track).total>55)routeArrow(track,.72);}
  const tableDetails={F:'Routing table · DA → NA',N:'ARP table · NA → MAC',M:'MTU table · 1280 B'};
  for(const [n,{x,y}] of points){
   const active=st.paths.some(path=>path.from===n||path.to===n);
@@ -607,7 +613,7 @@ function draw(){
   const [x,y]=point;
   const progress=Math.max(0,(fraction-st.paths[i].delay)/(1-st.paths[i].delay));
   const speed=reducedGlow.matches?0:glowSpeed;
-  for(let k=12;k>=1;k--){const p=pointAlong(track,Math.max(0,progress-k*(.006+.012*speed)));ctx.beginPath();ctx.arc(p[0],p[1],2+4*(1-k/13),0,Math.PI*2);ctx.fillStyle='rgba(180,100,255,'+((1-k/13)*.45)+')';ctx.fill();}
+  for(let k=reducedGlow.matches?0:8;k>=1;k--){const p=pointAlong(track,Math.max(0,progress-k*(.006+.012*speed)));ctx.beginPath();ctx.arc(p[0],p[1],2+4*(1-k/13),0,Math.PI*2);ctx.fillStyle='rgba(180,100,255,'+((1-k/13)*.45)+')';ctx.fill();}
   const aura=ctx.createRadialGradient(x,y,0,x,y,22+speed*18);aura.addColorStop(0,'#e9c6ffcc');aura.addColorStop(.3,'#b66aff66');aura.addColorStop(1,'#9b42ff00');ctx.fillStyle=aura;ctx.fillRect(x-40,y-40,80,80);
   ctx.save();
   ctx.shadowColor='#b66aff';ctx.shadowBlur=18+speed*12;
