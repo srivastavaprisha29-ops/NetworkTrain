@@ -445,7 +445,10 @@ function label(text,x,y,color='#aeaeae',size=11,align='center',maxWidth){
  ctx.textAlign=align;ctx.textBaseline='middle';ctx.font='600 '+size+'px system-ui, sans-serif';ctx.fillStyle=color;if(maxWidth!==undefined)ctx.fillText(text,x,y,maxWidth);else ctx.fillText(text,x,y);
 }
 function tile(x,y,width,height,title,detail,active){
- box(x-width/2,y-height/2,width,height,5,active?'#302345':'#191b23',active?'#b69aff':'#424354');
+ const gradient=ctx.createLinearGradient(x,y-height/2,x,y+height/2);
+ gradient.addColorStop(0,active?'#38275b':'#242333');gradient.addColorStop(1,active?'#21182f':'#13141e');
+ box(x-width/2,y-height/2,width,height,8,gradient,active?'#c2a5ff':'#49445f');
+ if(active){ctx.fillStyle='#bda1ff';ctx.fillRect(x-width/2+7,y-height/2+1,width-14,1);}
  const compact=width<120;
  label(title,x,y-Math.min(8,height*.22),active?'#f4f4f4':'#dedede',compact?12:15,'center',width-18);
  label(detail,x,y+Math.min(9,height*.24),'#b5b5b5',compact?10:12,'center',width-18);
@@ -482,8 +485,19 @@ function pointAlong(points,progress){
  }
  return points.at(-1);
 }
+function deviceGlyph(n,x,y,active){
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle=active?'#a5ffe6':'#e0d3ff';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.25;ctx.lineCap='round';ctx.lineJoin='round';
+ const path=(...p)=>{ctx.beginPath();ctx.moveTo(...p[0]);for(const q of p.slice(1))ctx.lineTo(...q);ctx.stroke();};
+ if(n==='A'||n==='B'){ctx.strokeRect(-4.5,-4,9,6);path([0,2],[0,4]);path([-3,4],[3,4]);}
+ else if(['F','R2','V','I','O','M'].includes(n)){path([-4,-2],[4,-2],[2,-4]);path([4,2],[-4,2],[-2,4]);}
+ else if(n==='Drop'){path([-3,-3],[3,3]);path([3,-3],[-3,3]);}
+ else if(n==='ICMP'){path([0,-4],[0,1]);ctx.fillRect(-.7,3,1.4,1.4);}
+ else if(n==='Frag'){ctx.strokeRect(-4,-4,3,8);ctx.strokeRect(1,-4,3,8);}
+ else {ctx.strokeRect(-4,-4,8,8);path([-2,-1],[2,-1]);path([-2,2],[2,2]);}
+ ctx.restore();
+}
 function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,3,Math.sqrt(12000000/(w*h||1)));
  if(!w||!h)return;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
@@ -578,7 +592,7 @@ function draw(){
   line([x,y],[x,y-rowGap],active?'#aaa':'#626262',1);
   pin(x,y,active);
   const name=routed?rnodes[n][2]:(opt.names?.[n]??nodes[n][2]);
-  const glyph={A:'↗',B:'✓',I:'⇥',V:'◇',F:'⇄',H:'↻',N:'⌕',M:'↔',O:'⇤',R2:'⇄',Drop:'×',Frag:'▦',ICMP:'!'}[n]??'•';label(glyph,x,y,active?'#83eacb':'#d8c9ff',11);
+  deviceGlyph(n,x,y,active);
   const detail=routed?(tableDetails[n]??rnodes[n][3]):(opt.aliases[n]??nodes[n][3]);
   const lesson=routed?(n==='N'?'arp-cache':nodeLessons[n]):activeLesson();
   card('node-'+n,name,detail,lesson,x,cardY,width,height,active);
@@ -601,7 +615,7 @@ function draw(){
   ctx.fillStyle=i===0?'#f4dcff':'#bca5ff';ctx.fill();
   ctx.restore();
   ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);
-  ctx.fillStyle='#393939';ctx.fill();
+  ctx.fillStyle='#62439a';ctx.fill();
   if(i===0)packetLocation=point;
  }
 }
