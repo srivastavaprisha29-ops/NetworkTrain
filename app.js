@@ -445,7 +445,10 @@ function label(text,x,y,color='#aeaeae',size=11,align='center',maxWidth){
  ctx.textAlign=align;ctx.textBaseline='middle';ctx.font='600 '+size+'px system-ui, sans-serif';ctx.fillStyle=color;if(maxWidth!==undefined)ctx.fillText(text,x,y,maxWidth);else ctx.fillText(text,x,y);
 }
 function tile(x,y,width,height,title,detail,active){
- box(x-width/2,y-height/2,width,height,5,active?'#302345':'#191b23',active?'#b69aff':'#424354');
+ const gradient=ctx.createLinearGradient(x,y-height/2,x,y+height/2);
+ gradient.addColorStop(0,active?'#38275b':'#242333');gradient.addColorStop(1,active?'#21182f':'#13141e');
+ box(x-width/2,y-height/2,width,height,8,gradient,active?'#c2a5ff':'#49445f');
+ if(active){ctx.fillStyle='#bda1ff';ctx.fillRect(x-width/2+7,y-height/2+1,width-14,1);}
  const compact=width<120;
  label(title,x,y-Math.min(8,height*.22),active?'#f4f4f4':'#dedede',compact?12:15,'center',width-18);
  label(detail,x,y+Math.min(9,height*.24),'#b5b5b5',compact?10:12,'center',width-18);
@@ -470,20 +473,37 @@ function silverRail(points){
  const g=ctx.createLinearGradient(0,0,canvas.clientWidth,canvas.clientHeight);g.addColorStop(0,'#a855f7');g.addColorStop(.5,'#b9a0ff');g.addColorStop(1,'#e9c6ff');drawPath(points,g,4);drawPath(points,'#f5e5ff99',1);
  ctx.restore();
 }
-function pointAlong(points,progress){
- points=roundedPoints(points);
- const segments=points.slice(1).map((b,i)=>{
-  const a=points[i];return {a,b,length:Math.hypot(b[0]-a[0],b[1]-a[1])};
- });
- let remaining=progress*segments.reduce((sum,segment)=>sum+segment.length,0);
- for(const {a,b,length} of segments){
-  if(length&&remaining<=length)return [a[0]+(b[0]-a[0])*remaining/length,a[1]+(b[1]-a[1])*remaining/length];
-  remaining-=length;
- }
+const routeMetrics=new WeakMap();
+function measureRoute(raw){
+ let m=routeMetrics.get(raw);if(m)return m;
+ const points=roundedPoints(raw),segments=points.slice(1).map((b,i)=>({a:points[i],b,length:Math.hypot(b[0]-points[i][0],b[1]-points[i][1])}));
+ m={points,segments,total:segments.reduce((sum,p)=>sum+p.length,0)};routeMetrics.set(raw,m);return m;
+}
+function pointAlong(raw,progress){
+ const {points,segments,total}=measureRoute(raw);
+ let remaining=Math.max(0,Math.min(1,progress))*total;
+ for(const {a,b,length} of segments){if(length&&remaining<=length)return [a[0]+(b[0]-a[0])*remaining/length,a[1]+(b[1]-a[1])*remaining/length];remaining-=length;}
  return points.at(-1);
 }
+function routeArrow(track,t){
+ const a=pointAlong(track,t-.015),b=pointAlong(track,t+.015),p=pointAlong(track,t);
+ if(Math.hypot(b[0]-a[0],b[1]-a[1])<.01)return;
+ ctx.save();ctx.translate(...p);ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(3,0);ctx.lineTo(-4,4);ctx.strokeStyle='#f2e5ff';ctx.lineWidth=1.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.restore();
+}
+
+function deviceGlyph(n,x,y,active){
+ ctx.save();ctx.translate(x,y);ctx.strokeStyle=active?'#a5ffe6':'#e0d3ff';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.25;ctx.lineCap='round';ctx.lineJoin='round';
+ const path=(...p)=>{ctx.beginPath();ctx.moveTo(...p[0]);for(const q of p.slice(1))ctx.lineTo(...q);ctx.stroke();};
+ if(n==='A'||n==='B'){ctx.strokeRect(-4.5,-4,9,6);path([0,2],[0,4]);path([-3,4],[3,4]);}
+ else if(['F','R2','V','I','O','M'].includes(n)){path([-4,-2],[4,-2],[2,-4]);path([4,2],[-4,2],[-2,4]);}
+ else if(n==='Drop'){path([-3,-3],[3,3]);path([3,-3],[-3,3]);}
+ else if(n==='ICMP'){path([0,-4],[0,1]);ctx.fillRect(-.7,3,1.4,1.4);}
+ else if(n==='Frag'){ctx.strokeRect(-4,-4,3,8);ctx.strokeRect(1,-4,3,8);}
+ else {ctx.strokeRect(-4,-4,8,8);path([-2,-1],[2,-1]);path([-2,2],[2,2]);}
+ ctx.restore();
+}
 function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
+ const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,3,Math.sqrt(12000000/(w*h||1)));
  if(!w||!h)return;
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
@@ -570,7 +590,7 @@ function draw(){
   const progress=Math.max(0,(fraction-path.delay)/(1-path.delay));
   return {track,point:pointAlong(track,progress)};
  });
- for(const {track} of motion)silverRail(track);
+ for(const {track} of motion){silverRail(track);if(measureRoute(track).total>55)routeArrow(track,.72);}
  const tableDetails={F:'Routing table · DA → NA',N:'ARP table · NA → MAC',M:'MTU table · 1280 B'};
  for(const [n,{x,y}] of points){
   const active=st.paths.some(path=>path.from===n||path.to===n);
@@ -578,7 +598,7 @@ function draw(){
   line([x,y],[x,y-rowGap],active?'#aaa':'#626262',1);
   pin(x,y,active);
   const name=routed?rnodes[n][2]:(opt.names?.[n]??nodes[n][2]);
-  const glyph={A:'↗',B:'✓',I:'⇥',V:'◇',F:'⇄',H:'↻',N:'⌕',M:'↔',O:'⇤',R2:'⇄',Drop:'×',Frag:'▦',ICMP:'!'}[n]??'•';label(glyph,x,y,active?'#83eacb':'#d8c9ff',11);
+  deviceGlyph(n,x,y,active);
   const detail=routed?(tableDetails[n]??rnodes[n][3]):(opt.aliases[n]??nodes[n][3]);
   const lesson=routed?(n==='N'?'arp-cache':nodeLessons[n]):activeLesson();
   card('node-'+n,name,detail,lesson,x,cardY,width,height,active);
@@ -593,7 +613,7 @@ function draw(){
   const [x,y]=point;
   const progress=Math.max(0,(fraction-st.paths[i].delay)/(1-st.paths[i].delay));
   const speed=reducedGlow.matches?0:glowSpeed;
-  for(let k=12;k>=1;k--){const p=pointAlong(track,Math.max(0,progress-k*(.006+.012*speed)));ctx.beginPath();ctx.arc(p[0],p[1],2+4*(1-k/13),0,Math.PI*2);ctx.fillStyle='rgba(180,100,255,'+((1-k/13)*.45)+')';ctx.fill();}
+  for(let k=reducedGlow.matches?0:8;k>=1;k--){const p=pointAlong(track,Math.max(0,progress-k*(.006+.012*speed)));ctx.beginPath();ctx.arc(p[0],p[1],2+4*(1-k/13),0,Math.PI*2);ctx.fillStyle='rgba(180,100,255,'+((1-k/13)*.45)+')';ctx.fill();}
   const aura=ctx.createRadialGradient(x,y,0,x,y,22+speed*18);aura.addColorStop(0,'#e9c6ffcc');aura.addColorStop(.3,'#b66aff66');aura.addColorStop(1,'#9b42ff00');ctx.fillStyle=aura;ctx.fillRect(x-40,y-40,80,80);
   ctx.save();
   ctx.shadowColor='#b66aff';ctx.shadowBlur=18+speed*12;
@@ -601,7 +621,7 @@ function draw(){
   ctx.fillStyle=i===0?'#f4dcff':'#bca5ff';ctx.fill();
   ctx.restore();
   ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);
-  ctx.fillStyle='#393939';ctx.fill();
+  ctx.fillStyle='#62439a';ctx.fill();
   if(i===0)packetLocation=point;
  }
 }
