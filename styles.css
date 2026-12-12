@@ -223,3 +223,31 @@ body{font-family:var(--reading-font);font-size:16px}
 
 /* Keep the introductory paragraph within the mobile content column. */
 @media(max-width:760px){.overlay>#intro{width:100%;max-width:min(100%,60ch);min-width:0;white-space:normal;overflow-wrap:anywhere}}
+
+/* Laptop layout: separate navigation, topology and controls into normal-flow regions. */
+@media(min-width:761px){
+ .layout{grid-template-columns:clamp(132px,10.5vw,162px) minmax(0,1fr) clamp(220px,18vw,280px);align-items:start;min-height:calc(100svh - var(--top))}
+ .layout>aside:first-child{height:100%;min-width:0}
+ .layout>main{height:auto;min-width:0;overflow:visible;padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+ .overlay{position:relative;inset:auto;min-width:0;padding:0}
+ .overlay h1{font-size:clamp(30px,3vw,44px)}
+ .overlay>.intro{margin:5px 0 8px}
+ #stage-track{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:3px 3px 8px;gap:7px;scrollbar-width:thin}
+ #stage-track button{flex:0 0 142px;min-height:58px;align-items:center}
+ #stage-track button span{flex-shrink:0}
+ .stage{position:relative;inset:auto;overflow:hidden;border:1px solid var(--line);border-radius:12px}
+ .stage canvas{height:clamp(390px,49vh,560px);min-height:390px}
+ .controls{position:relative;inset:auto;border:0;border-top:1px solid var(--line);border-radius:0;flex-wrap:wrap;padding:10px;gap:8px}
+ .controls small{display:none}
+ .controls input{flex:1 1 100px;min-width:80px}
+ .cards{position:relative;inset:auto;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+ .cards:empty{display:none}
+ .cards .card{max-width:none;min-width:0}
+ aside.inspector{position:relative;inset:auto;grid-column:3;grid-row:1;width:auto;max-height:none;height:100%;min-width:0;padding:18px 14px;border:0;border-left:1px solid var(--line);border-radius:0}
+ .field strong{min-width:0;overflow-wrap:anywhere}
+}
+@media(min-width:761px) and (max-width:1050px){
+ .layout{grid-template-columns:132px minmax(0,1fr)}
+ aside.inspector{grid-column:2;grid-row:2;height:auto;border-left:0;border-top:1px solid var(--line)}
+ .layout>main{padding:14px}
+}
