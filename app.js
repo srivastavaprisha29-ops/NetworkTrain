@@ -511,8 +511,8 @@ function draw(){
  for(const el of hitButtons.values())el.hidden=true;
  const st=currentStep(),fraction=position-index;
  const phone=matchMedia('(max-width:760px)').matches;
- const roof=phone?12:Math.min(300,Math.max(180,document.querySelector('.overlay').offsetHeight+35),h*.48);
- const stageBottom=h-(w<620?63:85);
+ const roof=phone?12:20;
+ const stageBottom=h-(phone?(w<620?63:85):24);
  const routed=mode==='journey'&&branch<5;
  const primary=st.paths[0];
  const pin=(x,y,active)=>{
